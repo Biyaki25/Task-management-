@@ -6,11 +6,11 @@ It was built as a lab exercise on using functions, modules, packages and input v
 
 ## Features
 
-- **Add tasks** with a description (blank descriptions are rejected)
+- **Add tasks** with a title, description and due date
 - **Mark tasks as complete** by number
-- **View pending tasks**, numbered so you know which one to complete
-- **Track progress** as completed / total and a percentage
-- **Input validation**: invalid menu choices, non-numbers and out-of-range task numbers are rejected, and you're asked again instead of the program crashing
+- **View pending tasks** with their descriptions and due dates
+- **Track progress** as a percentage of tasks completed
+- **Input validation**: empty titles and descriptions, badly formatted dates and invalid task numbers are caught with `ValueError` and reported, so the program doesn't crash
 
 ## Requirements
 
@@ -19,49 +19,52 @@ It was built as a lab exercise on using functions, modules, packages and input v
 
 ## Getting started
 
+The files sit side by side in the repository, which is the layout the lab's auto-grader expects. The grader then moves `validation.py` and `task_utils.py` into a `task_manager` package. To run it yourself, do the same:
+
 ```bash
 git clone https://github.com/Biyaki25/Task-management-.git
 cd Task-management-
+mkdir task_manager
+mv validation.py task_utils.py task_manager/
 python main.py
 ```
 
-On some systems the command is `python3` instead of `python`.
+On some systems the command is `python3` instead of `python`. Don't commit the moved files back, or the grader won't find them.
 
 ## Usage
 
 When the program starts, it shows a menu:
 
 ```
-===== Task Manager =====
-1. Add a task
-2. Mark a task as complete
-3. View pending tasks
-4. View progress
-5. Quit
+Task Management System
+1. Add Task
+2. Mark Task as Complete
+3. View Pending Tasks
+4. View Progress
+5. Exit
 ```
 
 Example session:
 
 ```
-Choose an option (1-5): 1
-Enter task description: Buy milk
-Added task: Buy milk
+Enter your choice: 1
+Enter task title: Buy milk
+Enter task description: From the shop
+Enter due date (YYYY-MM-DD): tomorrow
+Error: Due date must be in YYYY-MM-DD format.
 
-Choose an option (1-5): 1
-Enter task description: Write report
-Added task: Write report
+Enter your choice: 1
+Enter task title: Buy milk
+Enter task description: From the shop
+Enter due date (YYYY-MM-DD): 2025-01-01
+Task added successfully!
 
-Choose an option (1-5): 2
-Pending tasks:
-  1. Buy milk
-  2. Write report
-Enter task number to complete: abc
-Please enter a whole number.
-Enter task number to complete: 1
-Task 1 marked as complete.
+Enter your choice: 2
+Enter the task number to mark as complete: 1
+Task marked as complete!
 
-Choose an option (1-5): 4
-Completed 1 of 2 tasks (50.0%)
+Enter your choice: 4
+Progress: 100.00%
 ```
 
 Tasks are kept in memory only, so they are lost when the program exits.
@@ -70,11 +73,9 @@ Tasks are kept in memory only, so they are lost when the program exits.
 
 ```
 .
-├── main.py                  # Menu loop and display
-└── task_manager/            # Package
-    ├── __init__.py          # Exposes the package's functions
-    ├── tasks.py             # Task logic
-    └── validation.py        # Input validation
+├── main.py          # Menu loop; imports from the task_manager package
+├── task_utils.py    # Task logic (moved into task_manager/ before running)
+└── validation.py    # Input validation (moved into task_manager/ before running)
 ```
 
 ## How it works
@@ -85,30 +86,30 @@ Tasks are stored as a list of dictionaries, one dictionary per task:
 
 ```python
 tasks = [
-    {"title": "Buy milk", "completed": True},
-    {"title": "Write report", "completed": False},
+    {"title": "Buy milk", "description": "From the shop",
+     "due_date": "2025-01-01", "completed": True},
 ]
 ```
 
-### `task_manager/tasks.py`
+### `task_utils.py`
 
 | Function | What it does |
 | --- | --- |
-| `add_task(tasks, title)` | Adds a new incomplete task |
-| `complete_task(tasks, task_number)` | Marks a task complete; returns `False` if it was already complete |
-| `get_pending_tasks(tasks)` | Returns `(number, task)` pairs for incomplete tasks |
-| `calculate_progress(tasks)` | Returns the percentage completed; returns `0` when there are no tasks, so it never divides by zero |
+| `add_task(title, description, due_date)` | Validates the input and adds a new incomplete task |
+| `mark_task_as_complete(index)` | Marks the task at a 0-based index complete, or reports an invalid number |
+| `view_pending_tasks()` | Prints the numbered tasks that aren't complete |
+| `calculate_progress()` | Returns the percentage completed; returns `0` when there are no tasks, so it never divides by zero |
 
-### `task_manager/validation.py`
+### `validation.py`
 
-Each function keeps asking until the input is valid.
+Each function raises `ValueError` with a clear message when the input is invalid.
 
 | Function | What it checks |
 | --- | --- |
-| `get_non_empty_string(prompt)` | The text is not blank |
-| `get_menu_choice(prompt, valid_choices)` | The choice is one of the listed options |
-| `get_task_number(prompt, max_number)` | The input is a whole number between 1 and `max_number` (this prevents `ValueError` and `IndexError`) |
+| `validate_task_title(title)` | The title is not blank (`if len(...) == 0`) |
+| `validate_task_description(description)` | The description is not blank |
+| `validate_due_date(due_date)` | The date is in `YYYY-MM-DD` format |
 
 ### `main.py`
 
-Imports the functions from the `task_manager` package, shows the menu and calls the right function for each choice.
+Shows the menu, reads the user's choice and calls the matching function. It catches `ValueError` so invalid input prints an error message instead of crashing.

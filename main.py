@@ -1,59 +1,46 @@
-"""Task Manager: menu loop and display."""
-from task_manager.tasks import add_task, complete_task, get_pending_tasks, calculate_progress
-from task_manager.validation import get_non_empty_string, get_menu_choice, get_task_number
-
-MENU = """
-===== Task Manager =====
-1. Add a task
-2. Mark a task as complete
-3. View pending tasks
-4. View progress
-5. Quit
-"""
-
-
-def show_pending(tasks):
-    pending = get_pending_tasks(tasks)
-    if not pending:
-        print("No pending tasks.")
-        return
-    print("Pending tasks:")
-    for number, task in pending:
-        print(f"  {number}. {task['title']}")
-
-
-def show_progress(tasks):
-    done = sum(1 for t in tasks if t["completed"])
-    print(f"Completed {done} of {len(tasks)} tasks ({calculate_progress(tasks):.1f}%)")
+from task_manager.task_utils import (
+    add_task,
+    mark_task_as_complete,
+    view_pending_tasks,
+    calculate_progress,
+)
 
 
 def main():
-    tasks = []
     while True:
-        print(MENU)
-        choice = get_menu_choice("Choose an option (1-5): ", ["1", "2", "3", "4", "5"])
+        print("\nTask Management System")
+        print("1. Add Task")
+        print("2. Mark Task as Complete")
+        print("3. View Pending Tasks")
+        print("4. View Progress")
+        print("5. Exit")
+
+        choice = input("Enter your choice: ").strip()
 
         if choice == "1":
-            title = get_non_empty_string("Enter task description: ")
-            add_task(tasks, title)
-            print(f"Added task: {title}")
+            title = input("Enter task title: ")
+            description = input("Enter task description: ")
+            due_date = input("Enter due date (YYYY-MM-DD): ")
+            try:
+                add_task(title, description, due_date)
+            except ValueError as e:
+                print(f"Error: {e}")
         elif choice == "2":
-            if not tasks:
-                print("There are no tasks yet.")
-                continue
-            show_pending(tasks)
-            number = get_task_number("Enter task number to complete: ", len(tasks))
-            if complete_task(tasks, number):
-                print(f"Task {number} marked as complete.")
-            else:
-                print(f"Task {number} was already complete.")
+            try:
+                index = int(input("Enter the task number to mark as complete: ")) - 1
+                mark_task_as_complete(index)
+            except ValueError:
+                print("Please enter a valid number.")
         elif choice == "3":
-            show_pending(tasks)
+            view_pending_tasks()
         elif choice == "4":
-            show_progress(tasks)
-        else:
-            print("Goodbye!")
+            progress = calculate_progress()
+            print(f"Progress: {progress:.2f}%")
+        elif choice == "5":
+            print("Exiting the program...")
             break
+        else:
+            print("Invalid choice. Please try again.")
 
 
 if __name__ == "__main__":
